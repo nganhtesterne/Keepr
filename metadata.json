@@ -1,0 +1,8 @@
+{
+  "name": "Ledger - Quản lý tài chính",
+  "description": "Ứng dụng quản lý tài chính cá nhân thông minh với giao diện hiện đại, hỗ trợ phân loại giao dịch bằng AI và theo dõi ngân sách chi tiết.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}

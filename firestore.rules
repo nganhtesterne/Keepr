@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: transactions
+    // Document ID: auto-generated
+    // Fields:
+    //   - amount: number (required)
+    //   - title: string (required, < 100 chars)
+    //   - category: string (required)
+    //   - type: string (required, income/expense)
+    //   - timestamp: timestamp (required)
+    //   - userId: string (required, matches auth.uid)
+    //   - note: string (optional, < 500 chars)
+    //
+    // Collection: budgets
+    // Document ID: userId
+    // Fields:
+    //   - userId: string (required, matches auth.uid)
+    //   - monthlyLimit: number (required, > 0)
+    //   - dailyLimit: number (optional, > 0)
+    //
+    // Collection: memoryRules
+    // Document ID: auto-generated
+    // Fields:
+    //   - userId: string (required, matches auth.uid)
+    //   - keyword: string (required, < 50 chars)
+    //   - category: string (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidTransaction(data) {
+      return data.amount is number &&
+             data.title is string && data.title.size() > 0 && data.title.size() < 100 &&
+             data.category is string &&
+             data.type in ['income', 'expense'] &&
+             data.timestamp is timestamp &&
+             data.userId == request.auth.uid &&
+             (!('note' in data) || (data.note is string && data.note.size() < 500));
+    }
+
+    function isValidBudget(data) {
+      return data.userId == request.auth.uid &&
+             data.monthlyLimit is number && data.monthlyLimit > 0 &&
+             (!('dailyLimit' in data) || (data.dailyLimit is number && data.dailyLimit > 0));
+    }
+
+    function isValidMemoryRule(data) {
+      return data.userId == request.auth.uid &&
+             data.keyword is string && data.keyword.size() > 0 && data.keyword.size() < 50 &&
+             data.category is string;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /transactions/{transactionId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && 
+                      hasRequiredFields(['amount', 'title', 'category', 'type', 'timestamp', 'userId']) &&
+                      isValidTransaction(request.resource.data);
+      allow update: if isDocOwner() && 
+                      isValidTransaction(request.resource.data) &&
+                      request.resource.data.userId == resource.data.userId;
+      allow delete: if isDocOwner();
+    }
+
+    match /budgets/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId) && isValidBudget(request.resource.data);
+    }
+
+    match /memoryRules/{ruleId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidMemoryRule(request.resource.data);
+      allow update: if isDocOwner() && isValidMemoryRule(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId);
+    }
+  }
+}

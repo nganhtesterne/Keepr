@@ -1,0 +1,46 @@
+{
+  "entities": {
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A financial transaction record",
+      "type": "object",
+      "properties": {
+        "amount": { "type": "number", "description": "The amount of the transaction" },
+        "title": { "type": "string", "description": "Description of the transaction" },
+        "category": { "type": "string", "description": "Category of the transaction" },
+        "type": { "type": "string", "enum": ["income", "expense"], "description": "Type of transaction" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the transaction occurred" },
+        "userId": { "type": "string", "description": "The user who owns this transaction" },
+        "note": { "type": "string", "description": "Optional note" }
+      },
+      "required": ["amount", "title", "category", "type", "timestamp", "userId"]
+    },
+    "Budget": {
+      "title": "Budget",
+      "description": "User budget settings",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The user who owns this budget" },
+        "monthlyLimit": { "type": "number", "description": "Monthly spending limit" },
+        "dailyLimit": { "type": "number", "description": "Daily spending limit" }
+      },
+      "required": ["userId", "monthlyLimit"]
+    },
+    "MemoryRule": {
+      "title": "MemoryRule",
+      "description": "AI memory rule for auto-categorization",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The user who owns this rule" },
+        "keyword": { "type": "string", "description": "Keyword to match" },
+        "category": { "type": "string", "description": "Category to assign" }
+      },
+      "required": ["userId", "keyword", "category"]
+    }
+  },
+  "firestore": {
+    "/transactions/{transactionId}": { "schema": "Transaction", "description": "User transactions" },
+    "/budgets/{userId}": { "schema": "Budget", "description": "User budget settings" },
+    "/memoryRules/{ruleId}": { "schema": "MemoryRule", "description": "AI categorization rules" }
+  }
+}
